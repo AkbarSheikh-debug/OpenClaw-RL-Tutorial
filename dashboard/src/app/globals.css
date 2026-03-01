@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --card: #121212;
+  --card-border: #1e1e1e;
+  --primary: #00d46a;
+  --primary-dim: #00d46a33;
+  --secondary: #00c8e6;
+  --secondary-dim: #00c8e633;
+  --muted: #888888;
+  --danger: #ff4d4f;
+  --warning: #faad14;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-border: var(--card-border);
+  --color-primary: var(--primary);
+  --color-primary-dim: var(--primary-dim);
+  --color-secondary: var(--secondary);
+  --color-secondary-dim: var(--secondary-dim);
+  --color-muted: var(--muted);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains);
+  --font-serif: var(--font-instrument);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+
+/* Grid dot background */
+.bg-grid-dots {
+  background-image: radial-gradient(circle, #ffffff08 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Glow effects */
+.glow-green {
+  box-shadow: 0 0 20px var(--primary-dim), 0 0 60px #00d46a15;
+}
+
+.glow-cyan {
+  box-shadow: 0 0 20px var(--secondary-dim), 0 0 60px #00c8e615;
+}
+
+.glow-green-sm {
+  box-shadow: 0 0 8px var(--primary-dim);
+}
+
+.glow-cyan-sm {
+  box-shadow: 0 0 8px var(--secondary-dim);
+}
+
+/* Gradient text */
+.text-gradient {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Pulse animation for live indicator */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+/* Chart.js canvas */
+canvas {
+  max-width: 100% !important;
+}
+
+/* WhatsApp-style chat background */
+.whatsapp-bg {
+  background-color: #0a0a0a;
+  background-image:
+    radial-gradient(circle at 20% 50%, rgba(0, 212, 106, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 50%, rgba(0, 200, 230, 0.02) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Markdown in chat */
+.chat-markdown pre {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  padding: 12px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.chat-markdown code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.85em;
+}
+
+.chat-markdown p code {
+  background: #1a1a1a;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.chat-markdown ul, .chat-markdown ol {
+  padding-left: 1.5em;
+  margin: 4px 0;
+}
+
+.chat-markdown li {
+  margin: 2px 0;
+}
+
+.chat-markdown p {
+  margin: 4px 0;
+}

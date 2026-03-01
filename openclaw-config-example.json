@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "name": "sglang",
+      "type": "openai",
+      "baseUrl": "https://<YOUR-POD-ID>-30000.proxy.runpod.net/v1",
+      "apiKey": "my-openclaw-rl-key-2024",
+      "models": [
+        {
+          "name": "qwen3-4b",
+          "maxTokens": 4096,
+          "temperature": 0.6
+        }
+      ]
+    }
+  ],
+  "defaultModel": "sglang:qwen3-4b"
+}

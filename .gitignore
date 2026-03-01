@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment (real values)
+.env.local
+.env*.local
+
+# OpenClaw credentials & state
+.openclaw/
+
+# Model weights
+*.safetensors
+*.bin
+*.gguf
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Training artifacts
+results/
+ckpt/
+*.jsonl
+
+# Build
+build/
+dist/
+
+# System
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Private docs
+RESUME_GUIDE.md
+SETUP-GUIDE.md
+POST-DINNER-PLAN.md
+
+# Deployment artifacts
+*.b64
