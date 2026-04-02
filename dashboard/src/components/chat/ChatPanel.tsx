@@ -1,7 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import { MessageSquare } from "lucide-react";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { useChat } from "@/hooks/useChat";
 import ConversationFeed from "./ConversationFeed";
+import MessageList from "./MessageList";
+import ChatInput from "./ChatInput";
+import SessionControls from "./SessionControls";
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -20,58 +26,71 @@ function LiveDot() {
   );
 }
 
+type Tab = "chat" | "live";
+
 export default function ChatPanel() {
+  const [tab, setTab] = useState<Tab>("chat");
   const conversations = useDashboardStore((s) => s.conversations);
   const demoMode = useDashboardStore((s) => s.demoMode);
-
-  const whatsappCount = conversations.filter((c) => c.source === "whatsapp").length;
-  const dashboardCount = conversations.filter((c) => c.source === "dashboard").length;
+  const { messages, sessionId, chatLoading, sendMessage, newSession } = useChat();
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-card-border">
-        <div className="flex items-center gap-2.5">
-          <WhatsAppIcon className="h-4.5 w-4.5 text-primary" />
-          <h2 className="font-serif text-lg text-foreground">Live Conversations</h2>
+      {/* Tab Header */}
+      <div className="flex items-center border-b border-card-border">
+        <button
+          onClick={() => setTab("chat")}
+          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
+            tab === "chat"
+              ? "text-primary border-b-2 border-primary"
+              : "text-muted hover:text-foreground"
+          }`}
+        >
+          <MessageSquare className="h-4 w-4" />
+          Chat
+        </button>
+        <button
+          onClick={() => setTab("live")}
+          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
+            tab === "live"
+              ? "text-primary border-b-2 border-primary"
+              : "text-muted hover:text-foreground"
+          }`}
+        >
+          <WhatsAppIcon className="h-4 w-4" />
+          Live Feed
           <LiveDot />
-        </div>
-        <div className="flex items-center gap-3 text-[11px] text-muted">
-          {whatsappCount > 0 && (
-            <span className="flex items-center gap-1">
-              <WhatsAppIcon className="h-3 w-3 text-primary/60" />
-              {whatsappCount}
-            </span>
-          )}
-          {dashboardCount > 0 && (
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-secondary/40" />
-              {dashboardCount}
-            </span>
-          )}
-          <span className="font-mono text-muted/50">
-            {conversations.length} total
+          <span className="text-[11px] font-mono text-muted/60">
+            {conversations.length}
           </span>
-        </div>
+        </button>
       </div>
 
-      {/* Conversation Feed */}
-      <ConversationFeed conversations={conversations} />
-
-      {/* Footer bar */}
-      <div className="border-t border-card-border bg-card/60 backdrop-blur-sm px-4 py-2">
-        <div className="flex items-center justify-between text-[11px] text-muted/60">
-          <span className="flex items-center gap-1.5">
-            <WhatsAppIcon className="h-3 w-3" />
-            {demoMode ? "Demo mode" : "Connected to OpenClaw pipeline"}
-          </span>
-          <span className="font-mono">
-            {conversations.length > 0
-              ? `Latest: ${new Date(conversations[conversations.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-              : "No messages yet"}
-          </span>
-        </div>
-      </div>
+      {/* Tab Content */}
+      {tab === "chat" ? (
+        <>
+          <MessageList messages={messages} loading={chatLoading} />
+          <SessionControls sessionId={sessionId} onNewSession={newSession} />
+          <ChatInput onSend={sendMessage} disabled={chatLoading} />
+        </>
+      ) : (
+        <>
+          <ConversationFeed conversations={conversations} />
+          <div className="border-t border-card-border bg-card/60 backdrop-blur-sm px-4 py-2">
+            <div className="flex items-center justify-between text-[11px] text-muted/60">
+              <span className="flex items-center gap-1.5">
+                <WhatsAppIcon className="h-3 w-3" />
+                {demoMode ? "Demo mode" : "Connected to OpenClaw pipeline"}
+              </span>
+              <span className="font-mono">
+                {conversations.length > 0
+                  ? `Latest: ${new Date(conversations[conversations.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                  : "No messages yet"}
+              </span>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
