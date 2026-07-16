@@ -37,7 +37,7 @@ PROMPTS = [
     "Write a brief comparison of REST vs GraphQL APIs.",
 ]
 
-RESULTS_DIR = "/workspace/OpenClaw-RL/openclaw-rl/results/benchmark"
+RESULTS_DIR = os.environ.get("BENCHMARK_RESULTS_DIR", "/workspace/OpenClaw-RL/openclaw-rl/results/benchmark")
 
 
 def run_benchmark(label, base_url, api_key, model):

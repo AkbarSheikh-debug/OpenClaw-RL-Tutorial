@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> &bull;
+  <a href="#running-on-a-single-consumer-gpu-rtx-5080-etc">Single-GPU Alternative</a> &bull;
   <a href="#dashboard">Dashboard</a> &bull;
   <a href="#whatsapp-integration-optional">WhatsApp</a> &bull;
   <a href="#training-details">Training Details</a> &bull;
@@ -158,6 +159,90 @@ bash deploy.sh stop
 ```
 
 Then stop or terminate the pod in the RunPod console. Network volume persists — your checkpoints are saved.
+
+## Running on a Single Consumer GPU (RTX 5080, etc.)
+
+The pipeline above needs 3-4x H100 80GB because it runs three concurrent full
+copies of Qwen3-4B (Actor training via Megatron-LM, Rollout serving, PRM
+judging) across separate GPUs, orchestrated by Ray. That doesn't fit on a
+single 16GB consumer card. `local/` is a from-scratch alternative that
+implements the *same idea* — chat → PRM scores it → GRPO trains on it →
+model improves — as a sequential pipeline on one GPU, for setups like an
+RTX 5080 (16GB) + Ryzen 9 9950X.
+
+### What's different
+
+| | H100 pipeline | Single-GPU (`local/`) |
+|---|---|---|
+| Training | Full-parameter, Megatron-LM, CPU-offloaded Adam | QLoRA (4-bit base + LoRA adapter), plain PyTorch |
+| Serving | SGLang, dedicated GPU, always-on | Plain `transformers.generate()`, same GPU as training |
+| PRM judge | Separate SGLang instance, dedicated GPU | Same model, self-evaluation prompt (no second full copy fits in 16GB) |
+| Concurrency | Actor/Rollout/PRM run simultaneously on separate GPUs | Serialized on one GPU — a background thread pauses briefly to run a GRPO step every `LOCAL_BATCH_SIZE` scored turns |
+| Orchestration | Ray + Slime async | A single Python process (`local/server.py`) + one background trainer thread |
+
+The GRPO math itself (PPO-style clipped surrogate, low-variance KL penalty
+against the frozen base weights, raw PRM score as the advantage since group
+size is 1) is reimplemented directly in [`local/model_manager.py`](local/model_manager.py)
+to match this repo's [Training Details](#training-details) hyperparameters —
+it isn't a different algorithm, just a different execution engine.
+
+Everything else — the PRM judge prompts, the `\boxed{}` score parsing, the
+explicit-sentiment regex override, the dashboard, `scripts/chat.py`,
+`scripts/benchmark.py`, `pod-server/metrics_server.py`, and the
+WhatsApp/OpenClaw integration — is reused as-is; they only ever talk to an
+OpenAI-compatible HTTP endpoint, which `local/server.py` also serves on
+`localhost:30000`.
+
+### Setup
+
+```bash
+bash scripts/setup_local.sh          # creates a venv, installs deps, downloads Qwen3-4B-Thinking-2507
+export SGLANG_API_KEY="pick-any-secret-key"
+bash scripts/run_local.sh launch     # loads the model + starts the local server and metrics server
+bash scripts/run_local.sh test       # same 4 checks as the pod path
+bash scripts/run_local.sh chat       # interactive chat — reuses scripts/chat.py unchanged
+bash scripts/run_local.sh benchmark before   # reuses scripts/benchmark.py unchanged
+bash scripts/run_local.sh monitor    # tail server + training logs
+bash scripts/run_local.sh stop
+```
+
+Point the dashboard's `.env.local` at `http://localhost:30000/v1` and
+`http://localhost:8080` instead of a RunPod URL — everything else about the
+dashboard is unchanged.
+
+### Tuning for 16GB
+
+Defaults in `scripts/run_local.sh` are already turned down from the H100
+values (32K context / 8K max response / batch 32) to fit 16GB:
+
+| Env var | Default | H100 equivalent |
+|---|---|---|
+| `MAX_SEQ_LENGTH` | 8192 | 32768 |
+| `MAX_RESPONSE_LENGTH` | 1536 | 8192 |
+| `LOCAL_BATCH_SIZE` (turns per GRPO step) | 8 | 32 |
+| `PRM_M` (judge votes) | 3 | 3 |
+
+If you hit OOM, lower `MAX_SEQ_LENGTH`/`MAX_RESPONSE_LENGTH` first, then
+`LORA_RANK` (default 16).
+
+### Honest caveats
+
+- **Untested on real hardware.** This was written and reviewed without an
+  RTX 5080 available to run it on — the code compiles and the logic mirrors
+  the pod pipeline's math, but expect to debug memory/dtype issues on your
+  actual machine before the first successful training step.
+- **Throughput is much lower.** No continuous batching, no paged attention,
+  one GPU doing everything sequentially. Expect a meaningful checkpoint
+  update after tens of conversations over an hour or more, not the H100
+  path's "30-50 conversations in 3-4 hours."
+- **The PRM judge is a self-evaluation**, not an independent model copy —
+  it uses the same (currently-adapted) weights with a judging prompt. This
+  is a reasonable approximation for personal use but is a weaker signal
+  than a truly independent judge.
+- A chat request that arrives while a GRPO step is running will simply wait
+  for the lock rather than getting a `503` — the training step is short
+  (one small batch), so this shows up as an occasional latency spike, not a
+  broken request.
 
 ## Dashboard
 
@@ -344,14 +429,21 @@ openclaw-rl-tutorial/
 │
 ├── pod-server/
 │   ├── openclaw_api_server.py          # API proxy + PRM scoring + training submission
-│   └── metrics_server.py              # Metrics aggregator for dashboard
+│   └── metrics_server.py              # Metrics aggregator for dashboard (reused by local/ too)
+│
+├── local/                              # Single-GPU alternative (RTX 5080, etc.) — see above
+│   ├── model_manager.py                # QLoRA model: generation + GRPO train_step
+│   ├── server.py                       # FastAPI server: PRM scoring + buffering + trainer thread
+│   └── requirements.txt
 │
 ├── scripts/
 │   ├── setup.sh                        # One-command pod setup
 │   ├── run_4gpu.sh                     # Launch script (4x H100, TP=2)
 │   ├── run_3gpu.sh                     # Launch script (3x H100, TP=1)
-│   ├── chat.py                         # Interactive multi-turn chat client
-│   ├── benchmark.py                    # Before/after comparison tool
+│   ├── setup_local.sh                  # One-command single-GPU setup
+│   ├── run_local.sh                    # launch/test/chat/benchmark/monitor/stop for single-GPU
+│   ├── chat.py                         # Interactive multi-turn chat client (pod + local)
+│   ├── benchmark.py                    # Before/after comparison tool (pod + local)
 │   └── openclaw-env.sh                 # Shell env setup for WhatsApp integration
 │
 ├── dashboard/                          # Next.js real-time dashboard
